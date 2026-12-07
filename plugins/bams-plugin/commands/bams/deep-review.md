@@ -14,7 +14,7 @@ argument-hint: "[파일/디렉토리/.diff/pr] [--aspect <spec|functional|perfor
 1-1. 의도 목록(I-N) 추출 + REVIEW.md 규칙 읽기 (`references/multi-perspective-review.md` §의도 목록·§저장소 리뷰 규칙. REVIEW.md 없으면 그 부분만 skip)
 2. Aspect 파싱 + 경로 판정 — 경량/full (`references/lightweight-path-protocol.md` §8)
 3. Step 1-2-3 리뷰 전략 선택 (AskUserQuestion)
-4. Step 1 qa-strategy 5관점 병렬 spawn
+4. Step 1 qa-strategy 5관점 병렬 spawn + 영역 리뷰(frontend-engineering / backend-engineering, 변경 있는 영역마다 — `references/multi-perspective-review.md` §영역별 리뷰)
 5. Step 2 구조적 리뷰 (`_REVIEW_SKILL`)
 6. Step 3 Codex 세컨드 오피니언 (`_CODEX_SKILL`)
 7. Step 1-extra aspect 확장 spawn (code 외 aspect 있을 때만)
@@ -74,6 +74,7 @@ codex --version >/dev/null 2>&1 && _CODEX_OK=1 || _CODEX_OK=0  # mcp__codex__* �
 config.md의 컨벤션 + 관련 gotchas + 이전 미해결 이슈를 리뷰 에이전트에 전달.
 
 - **Step 1 — 5개 qa-strategy 에이전트** (항상 병렬, 경량이면 Step 8 메인 단독 리뷰로 대체): SSOT §qa-strategy 위임 메시지 템플릿(code aspect) — 5관점 정의와 지적 형식·confidence·false positive 기준 포함.
+- **Step 1 — 영역 리뷰** (같은 메시지에서 병렬, 경량이면 메인 단독 리뷰가 영역 체크리스트를 적용): 변경 파일을 SSOT §영역별 리뷰 1로 분류하고, frontend·mobile·backend 영역마다 `bams-plugin:frontend-engineering`·`bams-plugin:backend-engineering`을 §영역별 리뷰 3 위임 메시지(리뷰 모드, 파일 수정 금지)로 spawn한다. 모든 지적에 `[영역: …]` 태그를 붙인다.
 - **Step 2 — 구조적 리뷰** (선택 시 Step 1과 **동시 실행**): `_REVIEW_SKILL` 실행
 - **Step 3 — Codex 세컨드 오피니언** (선택 시 Step 1과 **동시 실행**): `_CODEX_SKILL` 실행
 

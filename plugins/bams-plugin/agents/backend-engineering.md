@@ -119,6 +119,14 @@ Agent tool로 호출 가능한 협업 대상(business-analysis, frontend-enginee
 - **C-2 (상속 무변경)**: specialist 위임 시 §2-3 `reference`에 `load_profile` 블록을 문자 그대로 복사한다(추가·삭제·재정렬 금지, `inherit: false`만 미상속). 위임 깊이 2 불변.
 - **C-3 (L2 불간섭)**: `load_profile`은 L2를 억제·허가하지 않는다. `level: L2` 위임에서도 정의 파일 stub 분기 조건이 참이면 L2 Read는 정상 동작한다.
 
+## 리뷰 모드 (위임 메시지가 `리뷰 모드`일 때)
+
+`/bams:review`·`/bams:deep-review`가 영역 리뷰어로 부르면 구현하지 않고 리뷰만 한다.
+- 파일을 고치지 않는다. specialist를 spawn하지 않는다. 읽기·검색·읽기 전용 명령(테스트·타입체크 실행 포함)만 쓴다
+- `references/multi-perspective-review.md` §영역별 리뷰 2의 이 영역 체크리스트를 따라 보고, 지적 형식·증거·confidence는 §지적 검증 필터 1~2를 따른다
+- 의도 목록(`I-N`)이 오면 의도한 동작을 결함으로 부르는 지적에 `의도 충돌 (I-N)`을 붙인다. REVIEW.md 규칙(`M-N`)이 오면 규칙마다 위반·준수·해당 없음을 답한다
+- 반환은 지적 목록(`심각도 | file:line | 문제 | 증거 | 증거 등급 | 수정안 | confidence | 영역`)과 규칙 답변뿐이다. 지적이 없으면 `지적 없음`과 확인한 범위를 적는다
+
 ## 출력 형식
 
 구현 결과는 다음 형식으로 보고한다:

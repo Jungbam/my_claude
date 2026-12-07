@@ -2,6 +2,10 @@
 
 `commands/bams/review.md`, `commands/bams/deep-review.md`가 공통으로 참조한다 (Pattern A). 커맨드별 차이(병렬 범위, 게이트 포함 여부)는 아래 "역할 구분" 표와 각 커맨드의 "차이점"에만 둔다.
 
+## 목차
+
+역할 구분 · aspect 정의 · code aspect 5관점 · qa-strategy 위임 템플릿 · --aspect 파싱 · aspect별 위임 템플릿 · 지적 검증 필터 · 컨텍스트 패키징 · 병렬 spawn 상한 · 종합/중복 제거 · 리포트 템플릿 · 의도 목록 · 저장소 리뷰 규칙(REVIEW.md) · 수정 규칙 · 수정 루프(--loop) · 영역별 리뷰(프론트엔드·백엔드)
+
 ## 역할 구분 (필독)
 
 | 커맨드 | 성격 | 게이트 포함 | 병렬 범위 |
@@ -169,7 +173,7 @@ Phase 1(파일 수집)에서 얻은 파일 경로·내용(또는 diff)을 부서
 
 ## 병렬 spawn 상한
 
-- **review.md**: aspect 최대 5개 병렬 — 상한 8 이내.
+- **review.md**: aspect 최대 5개 + 영역 리뷰 최대 3개(frontend·mobile·backend) 병렬 — 상한 8 이내.
 - **deep-review.md**: 5 aspect + 구조적 리뷰 + Codex = 최대 7개. aspect 추가로 8을 넘으면 구조적 리뷰·Codex를 먼저, aspect를 2개 배치로 나눈다.
 - §지적 검증 필터 4의 검증자 spawn은 별도 메시지이며 8개씩 나눈다.
 
@@ -183,14 +187,16 @@ Phase 1(파일 수집)에서 얻은 파일 경로·내용(또는 diff)을 부서
 4. **필터·독립 검증**: §지적 검증 필터 3~5
 5. **정렬**: Critical → Major → Minor 순. 같은 심각도 내에서는 confidence 높은 순
 6. 심각도별 총 이슈 수 집계
-7. (다중 aspect 실행 시) 각 발견 사항에 `[aspect: {name}]` 태그를 부여하여 Executive Summary에서 aspect별로 구분 표시한다.
+7. **영역 태그**: 모든 지적에 `[영역: frontend|mobile|backend|infra|shared]`를 붙인다(§영역별 리뷰 1). 영역 리뷰와 5관점의 같은 지적은 하나로 합친다
+8. (다중 aspect 실행 시) 각 발견 사항에 `[aspect: {name}]` 태그를 부여하여 Executive Summary에서 aspect별로 구분 표시한다.
 
 ## 리포트 템플릿 (Critical/Major/Minor 구조)
 
 - **의도 목록**: `I-N`과 출처, 뒤집힘 (§의도 목록. 없으면 `의도 목록: 없음`)
 - **REVIEW.md 체크**: 규칙마다 `M-N` 위반·준수·해당 없음·검사 못 함, REVIEW.md로 제외한 지적과 미적용 규칙 (§저장소 리뷰 규칙. 파일이 없으면 `REVIEW.md 없음`)
 - **요약**: 심각도별 이슈 건수(증거 있는 CONFIRMED만), 미검증 지적 수(그중 `unverified-risk` 수), 제외된 지적 수(confidence 미달/false positive/검증 탈락) (+ `/bams:review`인 경우 릴리스 게이트 판정)
-- **Critical/Major/Minor 이슈**: 각 이슈 상세 — 카테고리(5관점 중 하나), file:line, 설명, 증거, 증거 등급, 수정안, confidence, 검증 결과(Critical/Major)
+- **영역**: `영역: frontend N · backend N · mobile N · infra N · shared N`, 영역 리뷰를 따로 돌린 영역
+- **Critical/Major/Minor 이슈**: 각 이슈 상세 — 카테고리(5관점 중 하나), 영역, file:line, 설명, 증거, 증거 등급, 수정안, confidence, 검증 결과(Critical/Major)
 - **미검증 지적 (unverified / unverified-risk)**: 1줄씩 — 지적 요약 + 빠진 증거 + 검증자 결과. `unverified`는 게이트 미반영, `unverified-risk`는 `[게이트: CONDITIONAL]` 표시(게이트 판정 근거에 포함)
 - **제외된 지적**: 1줄씩 — 지적 요약 + 제외 사유
 - **긍정적 관찰**: 잘된 점
@@ -283,3 +289,69 @@ Phase 1(파일 수집)에서 얻은 파일 경로·내용(또는 diff)을 부서
   참고      R-9 … — <Minor | unverified | 제외>
   남음      R-8 … (상한 도달)
   ```
+
+## 영역별 리뷰 (프론트엔드·백엔드)
+
+5관점 리뷰(qa-strategy)는 영역을 가리지 않는 공통 기준이다. 여기에 **변경 파일의 영역마다 그 영역 부서장이 자기 체크리스트로 리뷰**를 더한다. 프론트와 백엔드는 터지는 곳이 다르기 때문이다(예: RSC 경계·하이드레이션 vs 트랜잭션·멱등성).
+
+### 1. 파일 영역 분류
+
+변경 파일마다 첫 번째로 맞는 영역 하나를 붙인다. 저장소 `.crew/config.md`에 `## Review` 섹션의 `frontend_paths:`·`backend_paths:`·`mobile_paths:`(쉼표로 구분한 glob)가 있으면 그것이 아래 기본값보다 먼저다.
+
+| 영역 | 기본 패턴 | 리뷰 부서장 | Linear 팀 키 (`references/linear-protocol.md` §3) |
+|------|-----------|-------------|-----------------------------------|
+| backend | `src/app/api/**`, `app/api/**`, `pages/api/**`, `*.server.ts`, `server/**`, `api/**`, `prisma/**`, `migrations/**`, `*.sql`, `*.py`, `*.go`, `*.java`, `*.kt`(android 밖) | backend-engineering | `team_backend` |
+| mobile | `ios/**`, `android/**`, `*.swift`, `*.dart`, `app.json`·`eas.json`(Expo) | frontend-engineering (모바일 체크 포함) | `team_mobile` |
+| frontend | `*.tsx`, `*.jsx`, `*.vue`, `*.css`, `*.scss`, `src/app/**`, `app/**`, `src/components/**`, `components/**`, `pages/**`, `public/**` | frontend-engineering | `team_frontend` |
+| infra | `Dockerfile*`, `.github/**`, `helm/**`, `k8s/**`, `*.tf`, `bitbucket-pipelines.yml` | 없음 — 5관점 리뷰(qa-strategy)가 본다 | `team` (기본) |
+| shared | 그 밖(공용 타입·유틸·테스트·문서) | 리뷰 부서장 없음 — 5관점 리뷰만 | `team` (기본) |
+
+- 백엔드 패턴이 프론트 패턴보다 먼저다(`src/app/api/**`는 `src/app/**`에도 맞지만 backend).
+- 분류 결과를 리포트 요약에 `영역: frontend N · backend N · mobile N · infra N · shared N`으로 적는다.
+
+### 2. 영역 체크리스트
+
+**frontend / mobile** (frontend-engineering)
+- 서버·클라이언트 경계: `"use client"` 남용·누락, 서버 전용 코드(비밀값·DB)가 클라이언트 번들로 새지 않음, RSC에서 쓸 수 없는 훅·브라우저 API
+- 하이드레이션 불일치(날짜·난수·`window` 분기), `key` 누락·인덱스 key로 인한 상태 꼬임
+- 상태·효과: 의존성 배열 누락·과다, 정리(cleanup) 없는 구독·타이머, 경쟁 상태(먼저 보낸 요청의 늦은 응답이 덮어씀), 불필요한 재렌더
+- 데이터 패칭: 로딩·에러·빈 상태 처리, 캐시 무효화(`revalidate`·`router.refresh`), 낙관적 업데이트 롤백
+- 접근성: 의미 있는 요소·레이블·포커스 이동·키보드 조작·색 대비(WCAG AA)
+- 성능: 번들에 큰 의존성 추가, 이미지 최적화(`next/image`·크기 지정), 레이아웃 이동(CLS)
+- 입력·보안: `dangerouslySetInnerHTML`·URL 조립에 사용자 입력, 클라이언트에만 있는 권한 검사
+- mobile: 플랫폼별 분기 누락, 권한 요청 흐름, 오프라인·백그라운드 복귀, 키보드가 입력창을 가림
+
+**backend** (backend-engineering)
+- 인증·인가: 엔드포인트마다 인증 확인, 다른 사용자·테넌트의 자원 접근(IDOR), 관리자 경로 노출
+- 입력 검증과 계약: 요청 스키마 검증, 응답 형태·상태 코드·에러 형식이 기존 API 계약과 같음, 하위 호환(필드 삭제·이름 변경)
+- 데이터: 트랜잭션 경계, 동시 갱신·경쟁 상태(read-modify-write), N+1 쿼리, 인덱스 없는 조회, 마이그레이션의 되돌림·잠금 시간·기존 데이터 처리
+- 멱등성·재시도: 결제·알림·외부 호출의 중복 실행, 타임아웃·재시도 정책, 외부 실패 시 부분 반영
+- 에러 처리와 관측: 삼킨 예외, 사용자에게 내부 메시지 노출, 로그에 비밀값·개인정보, 추적 가능한 로그
+- 비밀값·설정: 하드코딩된 키, 환경 변수 누락 시 동작(시작에서 실패해야 하는지 — §의도 목록 확인)
+- 성능: 큰 결과의 페이지네이션, 무거운 동기 작업을 요청 경로에서 실행
+
+체크리스트는 볼 곳이지 지적 할당량이 아니다. 지적은 §지적 검증 필터 1~2(증거·confidence 80·false positive)를 그대로 따른다. 저장소의 `REVIEW.md` "확인할 것" 중 `(범위: …)`가 그 영역 경로인 규칙은 그 영역 리뷰어에게도 넘긴다.
+
+### 3. 위임 메시지 (영역 부서장 — 리뷰 모드)
+
+변경 파일이 있는 영역(frontend·mobile·backend)마다 1개씩, 파일 수와 관계없이 5관점 리뷰와 **같은 메시지에서 병렬로** 메인이 직접 spawn한다. 영역 부서장은 리뷰 중에 specialist를 spawn하지 않는다.
+
+```
+task_description: "리뷰 모드 — {영역} 변경을 영역 체크리스트로 리뷰하라. 파일을 수정하지 않는다"
+input_artifacts:
+  - [이 영역 파일의 diff 또는 경로만]
+  - context_package (§컨텍스트 패키징 포맷)
+  - CLAUDE.md, .crew/config.md
+quality_criteria:
+  체크리스트: references/multi-perspective-review.md §영역별 리뷰 2의 {영역} 항목.
+  지적 형식·confidence·false positive: §지적 검증 필터 1~2 (Major 이상은 재현 증거 필수).
+  의도 목록: [I-N 또는 "없음"] — 의도한 동작을 결함으로 부르는 지적은 `의도 충돌 (I-N)`.
+  저장소 규칙: [이 영역 범위의 M-N 또는 "없음"].
+expected_output:
+  type: domain_review
+  지적마다 `심각도 | file:line | 문제 | 증거 | 증거 등급 | 수정안 | confidence | 영역: {영역}`
+```
+
+- **spawn 수**: 5관점 1 + 영역 최대 3 = 최대 4개로 §병렬 spawn 상한(8) 안이다. aspect 확장과 함께면 영역 리뷰를 먼저 묶는다.
+- **경량 경로**: 영역 부서장을 spawn하지 않는다. 메인 단독 리뷰가 파일 영역마다 해당 체크리스트를 적용한다.
+- 종합(§종합/중복 제거 규칙)에서 영역 리뷰 지적과 5관점 지적이 같은 위치·같은 문제면 하나로 합치고 `[영역: …]` 태그를 남긴다. 모든 지적에 영역 태그를 붙인다(파일 영역 분류 결과). 이 태그로 Linear 팀이 정해진다.

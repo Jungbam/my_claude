@@ -15,7 +15,9 @@ disallowedTools: [Write, Edit, NotebookEdit]
 
 - 레포 ↔ Linear 팀·프로젝트 매핑 (`.crew/config.md` `## Linear`, 저장소 CLAUDE.md·AGENTS.md의 Linear 절이 있으면 그것이 먼저)
 - 확인된 지적의 이슈 초안 작성 → 메인이 사용자 확인 → 확인된 항목만 등록
-- 같은 이슈는 본문 Agent notes의 `출처 ID: bams:<repo>/<fp>`로 찾는다. 로컬 장부는 두지 않는다
+- 같은 이슈는 본문 Agent notes의 `출처 ID: bams:<repo>/<fp>`로 찾는다. 같은 파일의 crew 보류 이슈(`review-hold:<repo>:<파일>`)도 함께 견준다. 로컬 장부는 두지 않는다
+- 지적의 영역 태그(frontend·mobile·backend·infra·shared)로 팀을 고른다 — `team_<영역>`(예: WEB·MOB·BE)이 있으면 그 팀, 없으면 기본 `team`. 보관 팀(Jira·Confluence Archive와 그 하위 팀)과 상위 묶음 팀(ENG)에는 올리지 않는다
+- 워크스페이스 `저장소` 라벨 묶음에 레포 이름 라벨이 있으면 함께 붙인다(Factory가 대상 저장소를 고르는 라벨). 없으면 만들지 않는다
 
 ## 시작할 때
 

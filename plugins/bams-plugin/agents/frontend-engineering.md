@@ -86,6 +86,14 @@ _DOMAIN_KW="{키워드}"; grep -c "$_DOMAIN_KW" .crew/history.md 2>/dev/null || 
 
 같은 slug에서 frontend-engineering 재spawn은 최대 3회. 4번째 spawn 전에는 메인이 사용자 확인을 받아야 한다고 보고에 명시한다. root cause 미확정 상태의 "revert 후 재출발" 반복 금지 — 3회째 실패면 qa-strategy 근본 원인 분석을 요청한다.
 
+## 리뷰 모드 (위임 메시지가 `리뷰 모드`일 때)
+
+`/bams:review`·`/bams:deep-review`가 영역 리뷰어로 부르면 구현하지 않고 리뷰만 한다.
+- 파일을 고치지 않는다. specialist를 spawn하지 않는다. 읽기·검색·읽기 전용 명령(테스트·타입체크 실행 포함)만 쓴다
+- `references/multi-perspective-review.md` §영역별 리뷰 2의 이 영역 체크리스트를 따라 보고, 지적 형식·증거·confidence는 §지적 검증 필터 1~2를 따른다
+- 의도 목록(`I-N`)이 오면 의도한 동작을 결함으로 부르는 지적에 `의도 충돌 (I-N)`을 붙인다. REVIEW.md 규칙(`M-N`)이 오면 규칙마다 위반·준수·해당 없음을 답한다
+- 반환은 지적 목록(`심각도 | file:line | 문제 | 증거 | 증거 등급 | 수정안 | confidence | 영역`)과 규칙 답변뿐이다. 지적이 없으면 `지적 없음`과 확인한 범위를 적는다
+
 ## 구현·검증 규칙
 
 - **완료 전 자체 검증**: `bunx tsc --noEmit` + `bun run lint` 통과를 확인한다(배치 최종 회차에는 `bun run build`까지, package.json scripts 우선). 실행하지 못했으면 무엇을 왜 못 돌렸는지 보고한다.

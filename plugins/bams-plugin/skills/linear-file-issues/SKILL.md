@@ -1,6 +1,6 @@
 ---
 name: linear-file-issues
-version: 2.0.0
+version: 2.1.0
 disable-model-invocation: true
 description: |
   bams 커맨드 내부 엔진 — 직접 쓰지 말고 `/bams:issues file` 사용(review·deep-review·qa가 자동 호출).
@@ -73,7 +73,9 @@ bams_src() { printf 'bams:%s/%s' "$(_repo)" "$(bams_fp "$1" "$2" "$3")"; }   # �
 
 지적마다 다음 필드를 채운다. 비어 있으면 리포트 원문에서 찾고, 그래도 없으면 `(none)`.
 
-`severity · category · location(path:line 또는 url:/경로) · title · problem · expected · evidence · evidence_grade · repro_cmd · suggested_fix`
+`severity · category · area(리포트의 [영역: …] 태그, 없으면 파일 경로로 §영역별 리뷰 1 분류, url 지적은 frontend) · location(path:line 또는 url:/경로) · title · problem · expected · evidence · evidence_grade · repro_cmd · suggested_fix`
+
+지적마다 대상 팀·프로젝트를 정한다: `_lin team_<area>`가 있으면 그 팀과 `_lin project_<area>`, 없으면 `_lin team`·`_lin project` (protocol §3). 값이 `(none)`이면 없는 것이다.
 
 `[수정됨]` 태그가 붙은 지적은 등록하지 않는다.
 
@@ -81,13 +83,14 @@ bams_src() { printf 'bams:%s/%s' "$(_repo)" "$(bams_fp "$1" "$2" "$3")"; }   # �
 
 지적마다 `bams_src`로 출처 ID를 만들고 protocol §5 "중복 판정" 순서대로 찾는다.
 
-1. `list_issues(query: "\"<출처 ID>\"", limit: 10, fields: ["id","title","status","team","project","createdAt"])` — `team` 없이. 걸리면 `get_issue`로 본문에 `출처 ID: <값>` 줄이 정확히 있는지 확인한다.
+1. `list_issues(query: "\"<출처 ID>\"", limit: 10, fields: ["id","title","status","team","project","createdAt"])` — `team` 없이. 걸리면 `get_issue`로 본문에 `출처 ID: <값>` 줄이 정확히 있는지 확인한다. 같은 방식으로 crew 보류 이슈 `"review-hold:<레포 이름>:<파일 경로>"`도 찾고(`includeArchived: true`), 걸리면 본문을 읽어 같은 문제인지 견준다.
 2. 1에서 못 찾았으면: 팀마다 한 번 `list_issues(team, createdAt: "-P1D", orderBy: "createdAt", limit: 50, fields: …)`, 지적마다 낱말 검색 많아야 2번(`limit: 20`), 후보 `get_issue` 많아야 3건.
 3. 판정(만들기 · 댓글 · 건너뜀)과 근거 한 줄을 정한다. 같은 일이 Canceled면 "건너뜀(취소됨: 사유)"으로 두고 사용자가 고르게 한다.
 
 ## 5. 초안
 
-1. `list_issue_labels(team)`로 종류 라벨(`Bug`·`Feature`·`Improvement`·`Maintenance`·`Research`·`Ops`)이 있는지 본다. 고른 종류 라벨이 없으면 그 항목은 초안에 "라벨 없음 — 사용자 확인 필요"로 표시한다. 라벨을 만들지 않는다.
+0. 한 실행에서 한 번 `list_issue_labels(name: <레포 이름>, limit: 5)`로 워크스페이스 라벨 묶음 `저장소`(parent `저장소`)에 레포 이름과 정확히 같은 라벨이 있는지 본다. 있으면 모든 새 이슈의 `labels`에 함께 넣는다.
+1. 대상 팀마다 `list_issue_labels(team)`로 종류 라벨(`Bug`·`Feature`·`Improvement`·`Maintenance`·`Research`·`Ops`)이 있는지 본다. 고른 종류 라벨이 없으면 그 항목은 초안에 "라벨 없음 — 사용자 확인 필요"로 표시한다. 라벨을 만들지 않는다.
 2. `list_templates(team, type: "issue")`에서 그 종류 라벨이 든 템플릿을 찾고, 있으면 `get_template`으로 칸을 읽는다.
 3. 지적마다 제목·본문을 protocol §5 "만드는 값"과 본문 뼈대로 쓴다. 근거 발췌에서 비밀값을 먼저 지운다. 제목은 60자를 넘지 않고 `[`·`—`가 없는지 확인한다.
 4. 초안 파일을 쓴다(Bash heredoc).
@@ -95,11 +98,12 @@ bams_src() { printf 'bams:%s/%s' "$(_repo)" "$(bams_fp "$1" "$2" "$3")"; }   # �
 ```bash
 mkdir -p .crew/artifacts/linear && cat > ".crew/artifacts/linear/draft-${PIPELINE}.md" <<'EOF'
 # Linear 등록 초안 — {pipeline}
-대상: {TEAM} / {PROJECT}
+저장소 라벨: {레포 이름 | 없음}
 
-| # | 판정 | 종류 | 심각도 | 제목 | 중복 근거 |
-|---|------|------|--------|------|-----------|
-| 1 | 만들기 | Bug | Major | 결제 금액 반올림 오류 | 비슷한 이슈: 없음 |
+| # | 판정 | 영역 | 팀 / 프로젝트 | 종류 | 심각도 | 제목 | 중복 근거 |
+|---|------|------|---------------|------|--------|------|-----------|
+| 1 | 만들기 | backend | BE / (none) | Bug | Major | 결제 금액 반올림 오류 | 비슷한 이슈: 없음 |
+| 2 | 만들기 | frontend | WEB / (none) | Bug | Major | 결제 버튼 두 번 눌림 | 비슷한 이슈: 없음 |
 
 ## 1. 결제 금액 반올림 오류
 {본문 전체}
@@ -112,8 +116,8 @@ EOF
 
 초안 파일을 다시 Read해 그 내용 그대로 쓴다. 초안과 다르게 바꾸지 않는다.
 
-1. `list_issue_statuses(team)`에서 type `backlog` 상태를 고른다.
-2. **만들기**: `save_issue(team, project, title, description, labels: [<종류>], state: <Backlog>, template?, relatedTo?, links?)`. priority·assignee는 넣지 않는다.
+1. 대상 팀마다 `list_issue_statuses(team)`에서 type `backlog` 상태를 고른다.
+2. **만들기**: `save_issue(team: <지적의 대상 팀>, project: <대상 프로젝트 또는 생략>, title, description, labels: [<종류>, <저장소 라벨이 있으면>], state: <그 팀의 Backlog>, template?, relatedTo?, links?)`. priority·assignee는 넣지 않는다. 상태는 팀마다 이름이 다르므로 대상 팀마다 `list_issue_statuses(team)`의 type `backlog`로 고른다.
 3. **댓글**: `save_comment(issueId, "다시 확인됨: {pipeline} @ {sha 앞 8자리}. {근거 1줄}")`. 같은 파이프라인 이름의 댓글이 이미 있으면(`list_comments`) 달지 않는다.
 4. 훅에 막히면 사유대로 고쳐 한 번 다시 호출한다. 다시 막히거나 도구 오류면 그 항목을 `failed`로 두고 다음 항목으로 간다.
 5. 만든 뒤 `get_issue`로 출처 ID 줄이 본문에 남았는지 확인한다.
