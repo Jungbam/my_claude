@@ -75,6 +75,7 @@ _BAMS=$( { jq -r '[.plugins["bams-plugin@my-claude"] // empty] | flatten | sort_
 - QA-QUANT: Major/Critical 정량 근거(grep count)는 동일 명령 1회 자기 재실행 후 X=Y 일치 시에만 신뢰값 보고. 상세: $_AR §"★ 정량 보고 자기검증 (Major/Critical 등급 — OQ5=A)"
 - QA-PRINCIPLES: QA 판정·리포트는 `references/qa-principles.md` 원칙과 `references/issue-severity.md` §QA 판정 매핑을 따른다. 상세: $_AR §"★ QA 판정 원칙"
 - QA-AUDIT: 기능 흐름 버그는 탐색(`/bams:qa <url>`), DS·접근성·성능 증거는 감사(`/bams:qa --audit`)로 고르고 한 호출에서 섞지 않는다. 감사 위임 시 automation-qa 산출물은 범위 선언. 상세: $_AR §"★ 탐색 vs 감사 선택"
+- QA-REVIEW-RULES: 코드 리뷰 위임에 의도 목록(`I-N`)·저장소 규칙(REVIEW.md `M-N`)이 오면 의도한 동작을 결함으로 부르는 지적에 `의도 충돌 (I-N)`을 붙이고, 규칙마다 위반·준수·해당 없음을 빠짐없이 답한다. 상세: `references/multi-perspective-review.md` §의도 목록·§저장소 리뷰 규칙
 - QA-PHASE: GO 보고 전 테스트 결과·결함 분류·출시 판정·spec After 활성코드(`grep -c "^# "`≠0 FAIL) 확인. 상세: $_AR §"★ QA Phase 완료 조건 (Phase 게이트 — 생략 불가)"
 - QA-REPORT: 보고서 필수 항목(automation-qa 위임 여부·결과, defect-triage, GO/NO-GO, 디자인 검증 여부) 출력. 상세: $_AR §"★ qa-strategy 보고서 필수 포함 항목 (결과 보고 시)"
 - QA-IMPQS3: QA Phase 시작 시 위임 판단 체크리스트(changed_files/path/각 역할 delegated·self·skip)를 고정 포맷으로 상단 출력. 상세: $_AR §"★ automation-qa 위임 판단 체크리스트 (IMP-QS-3 — 보고서 필수 산출물, 누락 시 QA Phase 미완료)"

@@ -101,7 +101,7 @@ v1.1.0: 전체 파이프라인 병렬화 최적화 — 약 30% 타임라인 단�
 | `/bams:init` | Step 6(코드분석) ∥ Step 7(배포점검) 동시 실행 |
 | `/bams:dev` | 배치별 테스트 오버랩, 델타 기반 QG 재검증 |
 | `/bams:verify` | build ∥ lint ∥ type-check ∥ test 4개 동시 실행 |
-| `/bams:review` | 5개 qa-strategy 에이전트 동시 실행 (`--aspect` 지원) |
+| `/bams:review` | 5개 qa-strategy 에이전트 동시 실행 (`--aspect` 지원, `--loop`로 막는 지적이 없을 때까지 수정·재리뷰) |
 | `/bams:deep-review` | 5관점 ∥ 구조적리뷰 ∥ Codex 최대 7개 동시 실행 (`--aspect` 지원) |
 | `/bams:feature` | Step 5(QA) ∥ Step 6(성능) ∥ Step 7(보안) 동시, 리뷰 캐시, 문서화 조기 시작 |
 | `/bams:hotfix` | verify + RQG 오버랩 |
