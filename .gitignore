@@ -39,3 +39,6 @@ bams.db-wal
 
 # crew 임시 파일
 .crew/tmp/
+
+# Next.js build output
+.next/
