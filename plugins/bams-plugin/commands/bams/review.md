@@ -1,6 +1,6 @@
 ---
-description: "5관점 병렬 리뷰 + 릴리스 게이트 판정 (--aspect 지원: spec/functional/performance/code/uiux/all). 구조적 리뷰·Codex 포함 심층 조사는 `/bams:deep-review`"
-argument-hint: '[파일, 디렉토리, .diff 파일, 또는 "pr"] [--aspect <spec|functional|performance|code|uiux|all>[,...]] [--full]'
+description: "5관점 병렬 리뷰 + 릴리스 게이트 판정 (--aspect 지원: spec/functional/performance/code/uiux/all, --loop: 막는 지적이 없을 때까지 수정·재리뷰). 구조적 리뷰·Codex 포함 심층 조사는 `/bams:deep-review`"
+argument-hint: '[파일, 디렉토리, .diff 파일, 또는 "pr"] [--aspect <spec|functional|performance|code|uiux|all>[,...]] [--full] [--loop]'
 ---
 
 # Bams Review
@@ -13,6 +13,7 @@ argument-hint: '[파일, 디렉토리, .diff 파일, 또는 "pr"] [--aspect <spe
 
 0. Steps 등록 — 이 목록 전체를 작업 목록 도구(TaskCreate/TodoWrite)에 원문 그대로 등록 (첫 동작, skip 불가)
 1. 코드 최신화 + Aspect 파싱 + 리뷰 범위 결정
+1-1. 의도 목록(I-N) 추출 + REVIEW.md 규칙 읽기 (SSOT §의도 목록·§저장소 리뷰 규칙. REVIEW.md 없으면 그 부분만 skip)
 2. 경로 판정 — 변경 규모 측정 → 경량/full (`references/lightweight-path-protocol.md` §8)
 3. Phase 1 파일 수집 + diff 캡처
 4. Phase 2-a orchestrator 조언 spawn
@@ -23,7 +24,8 @@ argument-hint: '[파일, 디렉토리, .diff 파일, 또는 "pr"] [--aspect <spe
 9. Phase 4 릴리스 게이트 판정자 spawn — **생략 불가** (경량: release-quality-gate 1회)
 10. Phase 5 리포트 저장 `.crew/artifacts/review/review-<ts>.md`
 10-1. Phase 5-1 Linear 이슈 등록 — issue-ops `linear-file-issues` 초안 → 확인 → 등록 (`## Linear` 꺼짐·등록 대상 0건·비대화면 skip)
-11. Phase 6~7 결과 제시 + 이슈 수정 제안
+11. Phase 6~7 결과 제시 + 이슈 수정 제안 (`--loop`면 수정 루프 — SSOT §수정 루프)
+11-1. Phase 7-1 REVIEW.md 되먹임 — 결정에서 규칙 후보 → 사용자 선택 → 작업 사본 반영 (후보 없음·git 아님이면 skip)
 12. Phase 8 `.crew/history.md` 1줄 + 회고 확인
 13. verdict 파일 확인 — `.crew/artifacts/review/verdict-*.json` 생성(`verdict.sh check`), 못 남기면 `— skip: <사유>`
 
@@ -41,6 +43,9 @@ argument-hint: '[파일, 디렉토리, .diff 파일, 또는 "pr"] [--aspect <spe
 - 코드 최신화: `references/preflight-protocol.md` §배치 0.
 - Aspect: SSOT §--aspect 인자 파싱 규칙 (Pattern A). `ASPECT_LIST == ["code"]`(인자 없음)이면 기본 흐름, 아니면 Phase 2/4에서 `ASPECT_LIST`를 참조한다.
 - 사전 조건: `.crew/config.md`, `CLAUDE.md`가 있으면 읽는다.
+- `--loop`: 인자에서 빼고 플래그로 기억한다. 범위·aspect는 루프 내내 바꾸지 않는다.
+
+**의도 목록·저장소 규칙 (Step 1-1)**: 범위를 정한 뒤 SSOT §의도 목록대로 `I-N`을 뽑고, §저장소 리뷰 규칙대로 `REVIEW.md` 기준 사본·작업 사본을 읽어 "확인할 것" `M-N`과 적용할 제외 규칙을 정한다. 둘 다 Phase 2-b 위임 메시지(qa-strategy 템플릿의 `의도 목록`·`저장소 규칙`), 경량 단독 리뷰, Phase 3 검증자 프롬프트에 그대로 넣는다. Phase 3 종합 뒤 제외 규칙을 적용하고(보안·데이터 손실은 빼지 않음), 리포트에 의도 목록과 REVIEW.md 체크를 적는다.
 
 **리뷰 범위:**
 - 인자 없음 → `git diff` → `git diff --cached` 순. 둘 다 비면 사용자에게 무엇을 리뷰할지 묻고 중단.
@@ -113,7 +118,7 @@ code 외 각 aspect를 SSOT §aspect별 위임 메시지 템플릿으로 해당 
 Task tool, subagent_type: **"bams-plugin:defect-triage"** — 지적 1건당 1개, 쓰기 금지:
 <!-- load_profile:exempt non-department-lead spawn -->
 
-> SSOT §지적 검증 필터 4의 검증자 프롬프트에 지적·변경 의도·diff를 채워 전달.
+> SSOT §지적 검증 필터 4의 검증자 프롬프트에 지적·변경 의도·의도 목록(I-N)·diff를 채워 전달.
 
 반영(§필터 5): CONFIRMED만 Critical/Major, REFUTED는 "제외된 지적", UNCERTAIN은 Critical·보안 Major면 `unverified-risk`(게이트 최소 **CONDITIONAL**, 건수 미포함), 그 외 `unverified`(게이트 미반영). `unverified-risk` 원문은 Phase 4 위임 메시지에 넘긴다.
 
@@ -221,7 +226,17 @@ verdict: .crew/artifacts/review/verdict-<shortsha>.json (판정자 [agent/model]
 
 ## Phase 7: 이슈 수정 제안
 
-Critical/Major 이슈가 있으면 **AskUserQuestion** (multiSelect: true)으로 수정할 이슈를 선택받는다. 선택된 이슈는 CLAUDE.md §2 라우팅 표에 따라 담당 부서장에게 배치 위임한다(메인은 소스를 직접 수정하지 않는다). 리포트에 `[수정됨]` 태그를 달고, git 저장소면 `git diff --stat` 표시 후 적용/되돌리기를 확인한다.
+Critical/Major 이슈가 있으면 **AskUserQuestion** (multiSelect: true)으로 수정할 이슈를 선택받는다(고르지 않은 것은 `보류`, Other에 `R-N 반려: 이유`를 적을 수 있다). 옵션 설명 맨 앞에 `의도 충돌 I-N (고치면 의도가 바뀜) · `, `전제 미확인 · `을 붙이고, 이 둘은 수정 제안 순서에서 뒤로 둔다. 의도 충돌 지적을 고르면 의도를 바꾸는 결정이므로 `I-N 변경: <사용자 이유>`를 기록해 위임에 넘긴다.
+
+선택된 이슈는 CLAUDE.md §2 라우팅 표에 따라 담당 부서장에게 배치 위임한다(메인은 소스를 직접 수정하지 않는다). **위임 메시지에 SSOT §수정 규칙 1~8과 의도 목록을 그대로 넣는다.** 반환의 지적별 줄(`고침`·`사실 아님`·`반려`·`못 고침`·`결정 필요`)을 그대로 보여 주고, `결정 필요`는 AskUserQuestion으로 물어 답한 것만 한 번 더 위임한다. 리포트의 고친 지적에 `[수정됨]` 태그를 달고, git 저장소면 `git diff --stat` 표시 후 적용/되돌리기를 확인한다.
+
+**재리뷰 없이 끝낼 때**: 고친 뒤 이 리뷰의 판정·verdict는 고치기 전 상태 기준이다. 결과 끝에 "수정 후 재리뷰 전입니다 — `/bams:review --loop` 또는 `/bams:review`로 다시 확인하세요"를 출력한다.
+
+**`--loop`**: SSOT §수정 루프대로 리뷰 → 고르기 → 수정(§수정 규칙, 레벨 L1→L2→L3) → 재리뷰를 막는 지적이 없을 때까지, 고치기 최대 3번 되풀이한다. 라운드마다 `── 라운드 N ──`을 출력하고, 이미 결정한 지적(보류·반려·사실 아님·참고)은 다시 묻지 않는다. Phase 4 판정자와 verdict(Step 9·13)는 **마지막 리뷰 라운드에서만** 실행한다. Linear 등록(Step 10-1)은 루프가 끝난 뒤 장부의 `보류`만 대상으로 한 번 한다. 끝나면 SSOT의 결과 블록을 출력한다. 물을 수 없는 실행이면 루프를 돌지 않고 `루프 안 함: 물을 수 없음`을 남긴다.
+
+## Phase 7-1: REVIEW.md 되먹임 (Step 11-1)
+
+SSOT §저장소 리뷰 규칙 "되먹임"대로, 이번 결정(고침·반려·사실 아님, `--loop`면 장부 전체)에서 다음 리뷰에도 쓸 규칙 후보를 만든다. 후보가 있으면 AskUserQuestion(multiSelect, 후보마다 `[추가|교체|수정|삭제] <규칙>` + 근거 `R-N`, 마지막에 "저장 안 함")으로 묻고, 고른 것만 저장소 루트 `REVIEW.md`(작업 사본)에 반영한다. 작업 브랜치에 커밋하지 않는다. 기준 브랜치에 병합해야 팀 리뷰에 적용된다고 안내한다. 후보가 없거나 git 저장소가 아니면 `— skip: <사유>`.
 
 ## Phase 8: 파이프라인 종료
 

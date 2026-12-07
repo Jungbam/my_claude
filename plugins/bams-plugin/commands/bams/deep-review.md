@@ -11,6 +11,7 @@ argument-hint: "[파일/디렉토리/.diff/pr] [--aspect <spec|functional|perfor
 
 0. Steps 등록 — 이 목록 전체를 작업 목록 도구(TaskCreate/TodoWrite)에 원문 그대로 등록 (첫 동작, skip 불가)
 1. Pre-flight — 리뷰 대상 결정 + 스킬 로딩 + 진행 추적 파일
+1-1. 의도 목록(I-N) 추출 + REVIEW.md 규칙 읽기 (`references/multi-perspective-review.md` §의도 목록·§저장소 리뷰 규칙. REVIEW.md 없으면 그 부분만 skip)
 2. Aspect 파싱 + 경로 판정 — 경량/full (`references/lightweight-path-protocol.md` §8)
 3. Step 1-2-3 리뷰 전략 선택 (AskUserQuestion)
 4. Step 1 qa-strategy 5관점 병렬 spawn
@@ -41,6 +42,7 @@ argument-hint: "[파일/디렉토리/.diff/pr] [--aspect <spec|functional|perfor
 - 리뷰 대상: 인자(`.diff`/`.patch` 파일이면 그 내용) → `git diff` → `git diff --cached` → `git diff main...HEAD` 순. 모두 없으면 AskUserQuestion.
 - 이전 리뷰(24시간 이내, 이후 변경 없음) 있으면 변경분만 리뷰. 미해결 이슈도 추적.
 - Gotchas 영역은 리뷰 시 중점 확인 대상으로 전달.
+- 의도 목록·저장소 규칙(Step 1-1): `/bams:review`와 같다 — `I-N`과 REVIEW.md "확인할 것" `M-N`을 qa-strategy·구조적 리뷰·Codex 위임과 검증자 프롬프트에 넣고, 종합 뒤 기준 사본의 제외 규칙만 적용한다. 리포트에 의도 목록과 REVIEW.md 체크를 적는다.
 
 스킬 로딩:
 
@@ -91,7 +93,7 @@ SSOT §aspect별 위임 메시지 템플릿으로 code 외 각 aspect 부서장�
 Task tool, subagent_type: **"bams-plugin:defect-triage"** — full은 지적 1건당 1개, 경량은 묶음 1개, 쓰기 금지:
 <!-- load_profile:exempt non-department-lead spawn -->
 
-> SSOT §지적 검증 필터 4의 검증자 프롬프트에 지적·변경 의도·diff를 채워 전달(경량은 지적별로 같은 4줄 반환을 반복). 반영은 §필터 5 — CONFIRMED만 남기고 REFUTED는 "제외된 지적", 재현되지 않은 Critical·보안 Major는 `unverified-risk`, 나머지 UNCERTAIN과 증거 없는 Major는 `unverified`.
+> SSOT §지적 검증 필터 4의 검증자 프롬프트에 지적·변경 의도·의도 목록(I-N)·diff를 채워 전달(경량은 지적별로 같은 4줄 반환을 반복). 반영은 §필터 5 — CONFIRMED만 남기고 REFUTED는 "제외된 지적", 재현되지 않은 Critical·보안 Major는 `unverified-risk`, 나머지 UNCERTAIN과 증거 없는 Major는 `unverified`.
 
 ### Linear 이슈 등록 (Step 9-1)
 

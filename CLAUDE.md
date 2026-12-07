@@ -85,7 +85,7 @@
 | `/bams:hotfix` | 버그 핫픽스 빠른 경로 |
 | `/bams:debug` | 버그 분류 → 수정 → 회귀 테스트 |
 | `/bams:deep-review` | 다관점 심층 코드 리뷰 (5관점 + 구조적 리뷰 + 세컨드 오피니언, `--aspect` 지원) |
-| `/bams:review` | 5관점 병렬 코드 리뷰 (`--aspect` 지원) |
+| `/bams:review` | 5관점 병렬 코드 리뷰 (`--aspect` 지원, `--loop`: 막는 지적이 없을 때까지 수정·재리뷰, 최대 3회) |
 | `/bams:ship` | PR 생성 + 머지 |
 | `/bams:deploy` | 출시 검증 + Land & Deploy |
 | `/bams:verify` | CI/CD 프리플라이트 (빌드, 린트, 타입체크, 테스트) |
