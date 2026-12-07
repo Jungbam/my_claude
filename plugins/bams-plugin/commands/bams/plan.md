@@ -192,10 +192,11 @@ _CODEX_OK=0
 mkdir -p .crew/artifacts/review
 
 # 실패 모든 경로에서 동일한 "Skipped" 산출물 보장 (부분출력·빈파일·hang이 거짓 리뷰로 남지 않도록)
+# 사유는 `$*`로 받는다 — 커맨드 본문의 "달러+숫자" 위치 인자 표기는 Claude Code가 슬래시 커맨드 인자(예: 첫 단어)로 미리 치환해 고정 문자열이 된다
 _write_codex_skip() {
   cat > "$_CODEX_REVIEW_PATH" <<EOF
 # Codex Review Skipped
-- reason: $1
+- reason: $*
 - action: Phase 3 태스크에 Reviewer 태스크(TODO: Codex FE+UI/UX design review) 필수 추가
 EOF
 }

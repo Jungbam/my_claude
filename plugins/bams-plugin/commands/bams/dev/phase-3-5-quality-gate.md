@@ -73,7 +73,7 @@ Task tool, subagent_type: **"bams-plugin:project-governance"** — 메인이 직
 >
 > **기대 산출물**: Quality Gate 판단 (PASS/FAIL), 파일별 상세 결과, 실행 로그 요약(명령·종료코드). QG 산출물(`.crew/artifacts/qg/{slug}-qg-{iteration}.md`)에는 FAIL 이슈별로 **재작업 대상 부서장**(frontend-engineering / backend-engineering / platform-devops 중 지정) 필드를 명시한다.
 
-**PASS인 경우:** board.md에서 태스크를 `## Done`으로 이동. Phase 4로 진행.
+**PASS인 경우:** QG PASS는 Done 근거가 아니다 — 태스크는 board.md `## In Review`에 그대로 둔다. 기본 브랜치 merge 같은 객관적 근거가 있을 때만 Done으로 옮긴다(merge된 항목은 다음 파이프라인 완료 때 `completion-protocol.md` Step 4.6이 아카이브로 옮긴다). Linear 이슈 상태는 bams가 옮기지 않는다 — 옮길 때는 `ezar-linear:issues` 규칙을 따른다(`references/linear-protocol.md` §1·§6). Phase 4로 진행.
 
 **FAIL인 경우 (iteration <= 3):**
 - `qg_baseline_commit`을 현재 HEAD로 업데이트
