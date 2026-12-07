@@ -17,7 +17,7 @@ argument-hint: <setup|file|status> [리포트 경로 …] [--all] [--dry-run]
 
 | 서브커맨드 | 하는 일 | issue-ops mode |
 |------------|---------|----------------|
-| `setup` | 이 레포의 Linear 팀·프로젝트 매핑 확인·변경·끄기 | setup |
+| `setup` | 이 레포의 Linear 팀·프로젝트 매핑 확인·변경·끄기. 영역별 팀(frontend → WEB, mobile → MOB, backend → BE 등)도 여기서 정한다 | setup |
 | `file [리포트…] [--all] [--dry-run]` | 리포트의 확인된 지적을 초안으로 보여 주고, 고른 것만 등록(생략 시 최신 리뷰 리포트) | file |
 | `status` (기본) | 이 레포 출처(`bams:<repo>/`)로 올라간 열린 이슈 조회(쓰기 없음) | status |
 

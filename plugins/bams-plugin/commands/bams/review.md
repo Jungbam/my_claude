@@ -15,11 +15,12 @@ argument-hint: '[파일, 디렉토리, .diff 파일, 또는 "pr"] [--aspect <spe
 1. 코드 최신화 + Aspect 파싱 + 리뷰 범위 결정
 1-1. 의도 목록(I-N) 추출 + REVIEW.md 규칙 읽기 (SSOT §의도 목록·§저장소 리뷰 규칙. REVIEW.md 없으면 그 부분만 skip)
 2. 경로 판정 — 변경 규모 측정 → 경량/full (`references/lightweight-path-protocol.md` §8)
-3. Phase 1 파일 수집 + diff 캡처
+3. Phase 1 파일 수집 + diff 캡처 + 파일 영역 분류 (frontend·mobile·backend·infra·shared — SSOT §영역별 리뷰 1)
 4. Phase 2-a orchestrator 조언 spawn
 5. Phase 2-b qa-strategy 5관점 리뷰 spawn
+5-1. Phase 2-d 영역 리뷰 spawn — 변경 있는 영역마다 frontend-engineering / backend-engineering (리뷰 모드, 2-b와 같은 메시지에서 병렬. 해당 영역 변경 없으면 skip)
 6. Phase 2-c aspect 확장 spawn (code 외 aspect 있을 때만)
-7. 경량 단독 리뷰 — 메인이 5관점 지적 + 재현 증거 작성 (full이면 skip)
+7. 경량 단독 리뷰 — 메인이 5관점 + 파일 영역별 체크리스트로 지적 + 재현 증거 작성 (full이면 skip)
 8. Phase 3 종합 + defect-triage 검증자 spawn
 9. Phase 4 릴리스 게이트 판정자 spawn — **생략 불가** (경량: release-quality-gate 1회)
 10. Phase 5 리포트 저장 `.crew/artifacts/review/review-<ts>.md`
@@ -111,6 +112,10 @@ Task tool, subagent_type: **"bams-plugin:qa-strategy"** — 메인이 직접 호
 
 code 외 각 aspect를 SSOT §aspect별 위임 메시지 템플릿으로 해당 부서장에게 **병렬** 직접 spawn: spec=product-strategy, functional=qa-strategy, performance=product-analytics, uiux=design-director. `uiux`는 항상 `design-director`가 본문에서 codex `gpt-6.1-sol`에 위임한다(Task tool `model` 파라미터에 gpt 모델명 금지). 결과는 Phase 3에서 code 결과와 함께 종합.
 
+### Phase 2-d. 영역 리뷰 — frontend-engineering · backend-engineering (리뷰 모드)
+
+Phase 1의 파일 영역 분류에서 frontend·mobile·backend 파일이 있는 영역마다 1개씩, Phase 2-b와 **같은 메시지에서 병렬로** 직접 spawn한다(frontend·mobile → `bams-plugin:frontend-engineering`, backend → `bams-plugin:backend-engineering`). 위임 메시지는 SSOT §영역별 리뷰 3을 그대로 쓰고, 그 영역 파일의 diff와 영역 체크리스트(§영역별 리뷰 2), 의도 목록, 그 영역 범위의 REVIEW.md 규칙만 넣는다. **리뷰 모드에서는 파일을 고치지 않는다.** 영역 변경이 없으면 `— skip: 해당 영역 변경 없음`.
+
 ## Phase 3: 리뷰 종합 + 지적 검증 (full 경로)
 
 모든 리뷰 spawn이 반환되면 메인이 SSOT §종합/중복 제거 규칙 1~7을 실행한다. 4번(필터·독립 검증)은 SSOT §지적 검증 필터 3~5 그대로다 — 필터 후 남은 Critical/Major(증거 없는 Critical·보안 Major 포함)마다 검증자 1개를 한 메시지로 묶어 병렬 spawn(8개 초과 시 8개씩):
@@ -193,7 +198,7 @@ exit 의미는 `references/verdict-protocol.md` §4. review 처리: `0`/`3` = �
 
 ## Phase 5-1: Linear 이슈 등록 (Step 10-1)
 
-리포트 저장 직후, CONFIRMED Critical/Major와 `unverified-risk`를 ezar-linear 규칙에 맞춘 초안으로 만들고, 사용자가 고른 것만 레포의 Linear 프로젝트에 등록한다. 게이트 판정·verdict에는 영향이 없다. `.crew/config.md` `## Linear`가 `enabled: false`이거나 등록 대상이 0건이면 `— skip: <사유>`.
+리포트 저장 직후, CONFIRMED Critical/Major와 `unverified-risk`를 ezar-linear 규칙에 맞춘 초안으로 만들고, 사용자가 고른 것만 레포의 Linear 프로젝트에 등록한다. 지적의 `[영역: …]` 태그로 팀이 갈린다(프론트 → `team_frontend`, 백엔드 → `team_backend`, 없으면 기본 팀 — `references/linear-protocol.md` §3). 게이트 판정·verdict에는 영향이 없다. `.crew/config.md` `## Linear`가 `enabled: false`이거나 등록 대상이 0건이면 `— skip: <사유>`.
 
 Task tool, subagent_type: **"bams-plugin:issue-ops"** — 메인이 직접 호출:
 > load_profile: { level: L2, refs: [{doc: config}] }

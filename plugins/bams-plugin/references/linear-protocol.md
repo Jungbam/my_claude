@@ -25,32 +25,44 @@ bams가 하는 일은 **리뷰·QA 지적을 이슈로 올리는 것 하나**다
 
 ## 3. 레포 매핑 (`.crew/config.md` `## Linear`)
 
+eZar 워크스페이스는 `Engineering`(ENG) 아래에 하위 팀이 있다: `BE`(Backend) · `WEB`(Web) · `MOB`(Mobile) · `PIPE` · `RAG` · `MON` · `DQMS` · `THEME` · `TRAIN` · `PL` · `DS` · `PHA1`/`PHA2`, 최상위에 `EZAR` · `OPS`. 한 저장소의 지적이라도 **영역에 따라 맡는 팀이 다르다**(프론트 → WEB/MOB, 백엔드 → BE). 그래서 매핑은 기본 팀 하나와 영역별 팀으로 둔다.
+
 팀·프로젝트는 아래 순서로 정한다(ezar-linear `issues` §2-1·§2-3과 같은 순서에 bams 매핑을 더한 것).
 
 1. 저장소 CLAUDE.md·AGENTS.md의 Linear 절
 2. `.crew/config.md`의 `## Linear` 섹션
-3. 둘 다 없으면 `linear-setup`이 후보를 찾아 사용자에게 한 번 묻고 2에 기록한다.
+3. crew 워크스페이스 설정(`.crew/<프로젝트>/config.md` frontmatter의 `linear.team`·`linear.project`) — 같은 저장소에서 `/crew:*`를 쓰는 팀과 같은 곳에 올리기 위해 후보 1순위로 쓴다
+4. 모두 없으면 `linear-setup`이 후보를 찾아 사용자에게 한 번 묻고 2에 기록한다.
 
 ```markdown
 ## Linear
 - enabled: true
 - team: BE
+- team_frontend: WEB
+- team_mobile: (none)
+- team_backend: BE
 - project: push-server-refactor
+- project_frontend: (none)
+- project_backend: (none)
 - project_id: <uuid 또는 (none)>
 - repo: push-server
-- updated: 2026-11-20
+- updated: 2026-12-08
 ```
 
-- `team`(팀 key) 필수. `project`가 `(none)`이면 팀에만 등록한다.
+- `team`(팀 key) 필수 — 기본 팀이다. infra·shared 지적과 영역 팀이 비어 있는 영역의 지적이 여기로 간다.
+- `team_<영역>`·`project_<영역>`은 선택. 지적의 영역 태그(`references/multi-perspective-review.md` §영역별 리뷰 1)로 고른다: `team_<영역>`이 있으면 그 팀과 `project_<영역>`(없으면 `(none)` — 다른 팀의 프로젝트를 섞지 않는다), 없으면 `team`·`project`.
+- `project`가 `(none)`이면 팀에만 등록한다.
 - `enabled: false`면 모든 Linear 단계를 `— skip: Linear 연동 꺼짐`으로 넘긴다(사용자 opt-out). 다시 묻지 않는다.
-- 이름에 `archive`가 들어간 팀(예: Jira Archive)과 끝났거나 취소·보관된 프로젝트는 대상이 될 수 없다.
+- **대상이 될 수 없는 팀**: 보관 팀과 그 하위 팀 전부 — `list_teams`의 `displayName`에 `Archive`가 들어가거나(`Jira Archive › …`, `Confluence Archive › …`) 부모가 보관 팀인 것(키 `JIRA`·`CONF`와 그 하위 `EB2B`·`PUSH`·`LP2`·`SD`·`DEVOPS` 등). 하위 팀 이름에는 `Archive`가 없으므로 이름만 보면 안 된다. 상위 묶음 팀 `ENG`에는 직접 올리지 않고 하위 팀을 고른다. 끝났거나 취소·보관된 프로젝트도 안 된다.
 - 프로젝트·이니셔티브·라벨은 만들지 않는다. 맞는 프로젝트가 없으면 "팀만 지정"을 권한다.
-- 읽기(BSD sed 호환): `_lin() { sed -n '/^## Linear/,/^## /p' .crew/config.md 2>/dev/null | sed -n "s/^- $1: *//p" | head -1; }` → `_lin team`, `_lin enabled`.
+- 읽기(BSD sed 호환): `_lin() { sed -n '/^## Linear/,/^## /p' .crew/config.md 2>/dev/null | sed -n "s/^- $1: *//p" | head -1; }` → `_lin team`, `_lin team_backend`. 값이 비었거나 `(none)`이면 없는 것으로 본다.
 
 **후보 찾기** (`linear-setup`):
 1. 레포 이름 = `git remote get-url origin`의 마지막 경로에서 `.git` 제거(없으면 git 최상위 폴더명). 정규화: 소문자, 영숫자 외 문자는 `-`.
-2. 후보 점수: 프로젝트 이름 정규화값이 레포와 같음 100 · 한쪽이 다른 쪽을 포함 70 · `-` 토큰 겹침 비율 ≥ 0.5 이면 50. 팀 key·이름이 레포 토큰과 겹치면 팀 후보 40. 프로젝트가 여러 팀에 걸치면 팀별로 후보를 나눈다.
-3. 상위 3개 + "팀만 지정(프로젝트 없음)" + "Linear 연동 끄기"를 `NEEDS_CONTEXT`로 반환한다. 메인이 AskUserQuestion으로 묻고 선택값으로 다시 spawn한다.
+2. 저장소 영역 감지: `git ls-files`를 §영역별 리뷰 1 패턴으로 세어 frontend·mobile·backend 중 파일이 있는 영역을 정한다.
+3. 기본 팀·프로젝트 후보 점수: 프로젝트 이름 정규화값이 레포와 같음 100 · 한쪽이 다른 쪽을 포함 70 · `-` 토큰 겹침 비율 ≥ 0.5 이면 50. 팀 key·이름이 레포 토큰과 겹치면 팀 후보 40. 프로젝트가 여러 팀에 걸치면 팀별로 후보를 나눈다. crew 설정(위 3)이 있으면 그 팀·프로젝트를 점수와 상관없이 맨 위에 둔다.
+4. 영역 팀 제안: 영역이 둘 이상이면 frontend → `WEB`, mobile → `MOB`, backend → `BE`를 기본 제안으로 둔다(그 팀이 워크스페이스에 있을 때만). 저장소의 최근 이슈가 몰린 팀(`list_issues(query: "<레포 이름>", limit: 50)`의 팀 분포)이 다르면 그것도 함께 보인다.
+5. 기본 팀 후보 상위 3개 + "팀만 지정(프로젝트 없음)" + "Linear 연동 끄기", 그리고 영역 팀 제안을 `NEEDS_CONTEXT`로 반환한다. 메인이 AskUserQuestion으로 묻고(기본 팀 질문 1개 + 영역 팀 질문 1개, "영역 팀 쓰지 않음" 선택지 포함) 선택값으로 다시 spawn한다.
 
 ## 4. 출처 ID
 
@@ -94,7 +106,7 @@ bams_fp() { # $1=위치(파일 경로 또는 url:/경로) $2=카테고리 $3=제
 
 지적마다 ezar-linear `issues` §2-2 절차를 따른다. bams 쪽 순서:
 
-1. 출처 ID로 찾는다(§4). 걸리면 2·3은 건너뛴다.
+1. 출처 ID로 찾는다(§4). 같은 파일에 대해 crew가 보류로 올린 이슈도 함께 찾는다: `"review-hold:<레포 이름>:<파일 경로>"`(사내 `/crew:review` 보류 이슈의 출처 ID). 걸린 crew 이슈는 본문을 읽어 같은 문제면 "같은 일"로 본다. 걸리면 2·3은 건너뛴다.
 2. 같은 팀의 최근 하루 이슈 제목을 훑는다(한 실행에서 팀마다 한 번).
 3. 지적의 대상 이름(파일·함수·화면)과 증상으로 낱말 검색(`limit: 20`, 많아야 2번). 후보는 많아야 3건 `get_issue`로 읽는다.
 
@@ -123,10 +135,11 @@ bams_fp() { # $1=위치(파일 경로 또는 url:/경로) $2=카테고리 $3=제
 
 | 필드 | 값 |
 |------|----|
-| team · project | §3 |
-| labels | 종류 라벨 하나(이름). 정확성·보안·QA 기능 결함 → `Bug`, 성능 → `Improvement`, 품질·테스트 → `Maintenance`, `unverified-risk` → `Research`. 애매하면 ezar-linear `types.md` 고르는 순서를 따른다 |
+| team · project | 지적의 영역 태그로 §3에서 고른다(`team_<영역>` → 없으면 `team`) |
+| labels | 종류 라벨 하나 + 저장소 라벨(아래). 종류: 정확성·보안·QA 기능 결함 → `Bug`, 성능 → `Improvement`, 품질·테스트 → `Maintenance`, `unverified-risk` → `Research`. 애매하면 ezar-linear `types.md` 고르는 순서를 따른다 |
 | title | 30자 안팎, 60자 이하. 무엇이 문제인지만. `[…]` 머리말·줄표(—)·파일명·원인·해결 방법은 본문으로 |
 | description | 팀 템플릿(`list_templates(team, type: "issue")`에서 그 종류 라벨이 든 것)이 있으면 `template`과 함께 칸을 채운다. 없으면 아래 뼈대 |
+| 저장소 라벨 | 워크스페이스 라벨 묶음 `저장소`(이슈당 하나, Factory가 대상 저장소를 고르는 데 씀)에 레포 이름과 정확히 같은 라벨이 있으면 함께 넣는다. 없으면 넣지 않고 만들지도 않는다(훅 G1). 한 실행에서 `list_issue_labels(name: <레포 이름>)` 1회 |
 | state | Backlog(기본값). 상태 이름은 `list_issue_statuses(team)`의 type `backlog`로 고른다 |
 | priority · assignee · estimate · cycle | 넣지 않는다. 심각도는 본문에 쓴다 |
 | links | 리포트를 PR·커밋 링크로 붙일 수 있으면 `links` |
