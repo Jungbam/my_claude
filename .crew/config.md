@@ -87,3 +87,9 @@ bun run build        # SKILL.md 생성 + 바이너리 컴파일
 bun run gen:skill-docs  # SKILL.md 재생성
 bun run dev <cmd>    # CLI dev 모드
 ```
+
+## Linear
+- enabled: false
+- team: (none)
+- reason: 개인 하네스 플러그인 레포 — 회사 Linear 이슈와 별개 (CLAUDE.md §4)
+- updated: 2026-12-08

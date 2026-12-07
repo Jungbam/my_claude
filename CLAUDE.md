@@ -109,6 +109,12 @@
 
 ## 4. 상태 기록
 
+### Linear 이슈 연동 금지 (이 레포)
+- 이 레포는 개인 하네스 플러그인(bams-plugin) 작업이다. 회사 Linear 워크스페이스의 이슈와 관계없다.
+- 이 레포에서는 Linear 이슈를 만들거나 고치거나 댓글을 달거나 상태를 옮기지 않는다. `/bams:issues`(setup·file·status 포함), 리뷰·QA 파이프라인의 Linear 등록 단계(review Step 10-1, deep-review 9-1, qa Step 4), `ezar-linear:issues`, crew의 보류 이슈 생성 모두 해당한다.
+- 해당 단계는 실행하지 않고 `— skip: 하네스 레포 — Linear 연동 안 함`으로 표기한다. 리뷰 지적은 리포트(`.crew/artifacts/review/`)와 대화에만 남긴다.
+- 기계적 근거: `.crew/config.md`의 `## Linear`가 `enabled: false`다. 다시 켜지 않는다.
+
 - 태스크: `.crew/board.md`
 - 파이프라인 이력: `.crew/history.md` — 파이프라인 완료 시 1줄 기록 (`YYYY-MM-DD | {slug} | {command} | {완료|실패} | {한 줄 요약}`)
 - 산출물: `.crew/artifacts/{prd,design,review,report,retro}/`
